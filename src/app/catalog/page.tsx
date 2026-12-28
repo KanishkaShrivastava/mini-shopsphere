@@ -1,0 +1,57 @@
+import { cacheLife } from "next/cache";
+import connectDB from "@/lib/mongodb";
+import Product from "@/src/models/Product";
+import type { IProduct } from "@/src/models/Product";
+import ProductCard from "@/src/components/ProductCard";
+
+export default async function Catalog() {
+  "use cache";
+  cacheLife({
+    stale: 300,
+    revalidate: 300,
+    expire: 600,
+  });
+
+  let products: IProduct[] = [];
+  let dbError = false;
+
+  try {
+    await connectDB();
+    products = (await Product.find().lean()) as IProduct[];
+  } catch (error) {
+    console.error("Failed to load catalog:", error);
+    dbError = true;
+  }
+
+  return (
+    <section className="mx-auto max-w-6xl p-8">
+      <h1 className="mb-6 text-3xl font-bold text-gray-900">Product Catalog</h1>
+
+      {dbError ? (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
+          Catalog is currently unavailable. Connect MongoDB via{" "}
+          <code>MONGODB_URI</code> to display stored products.
+        </div>
+      ) : products.length === 0 ? (
+        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-600">
+          No products in catalog yet. Add products via <code>POST /api/products</code>.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          {products.map((product) => (
+            <ProductCard
+              key={product._id.toString()}
+              product={{
+                id: product._id.toString(),
+                name: product.name,
+                price: product.price,
+                image: product.image || "",
+                category: product.category,
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
