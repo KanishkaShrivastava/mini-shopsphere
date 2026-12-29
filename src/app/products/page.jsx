@@ -1,20 +1,22 @@
 import { Suspense } from "react";
-import {io} from "next/cache";
+import { io } from "next/cache";
 import connectDB from "@/lib/mongodb";
+import { buildProductFilter, buildProductSort } from "@/lib/productQuery";
 import Product from "@/src/models/Product";
 import ProductCard from "@/src/components/ProductCard";
 import ProductFilters from "@/src/components/ProductFilters";
 import Pagination from "@/src/components/Pagination";
 
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+export const metadata = {
+  title: "Products",
+  description: "Search, filter, and sort products on Mini ShopSphere.",
+};
 
 async function ProductsResults({ searchParams }) {
   const params = await searchParams;
 
-  const search = (params.search || "").trim();
-  const category = (params.category || "").trim();
+  const search = params.search || "";
+  const category = params.category || "";
   const sort = params.sort || "";
 
   const parsedPage = Number.parseInt(params.page || "1", 10);
@@ -23,32 +25,8 @@ async function ProductsResults({ searchParams }) {
   const limit = 6;
   const skip = (page - 1) * limit;
 
-  const filter = {};
-
-  if (search) {
-    filter.name = {
-      $regex: escapeRegex(search),
-      $options: "i",
-    };
-  }
-
-  if (category) {
-    filter.category = {
-      $regex: `^${escapeRegex(category)}$`,
-      $options: "i",
-    };
-  }
-
-  let sortOption = {
-    createdAt: -1,
-    _id: -1,
-  };
-
-  if (sort === "asc") {
-    sortOption = { price: 1, _id: 1 };
-  } else if (sort === "desc") {
-    sortOption = { price: -1, _id: -1 };
-  }
+  const filter = buildProductFilter({ search, category });
+  const sortOption = buildProductSort(sort);
 
   let products = [];
   let total = 0;

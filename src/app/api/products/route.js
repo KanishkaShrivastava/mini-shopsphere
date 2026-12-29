@@ -1,29 +1,12 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
+import {
+  buildProductFilter,
+  buildProductSort,
+  pickProductFields,
+} from "@/lib/productQuery";
 import Product from "@/src/models/Product";
-
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function pickProductFields(body) {
-  const data = {};
-
-  if (typeof body.name === "string") data.name = body.name.trim();
-  if (typeof body.price === "number" && Number.isFinite(body.price)) {
-    data.price = body.price;
-  }
-  if (typeof body.category === "string") data.category = body.category.trim();
-  if (typeof body.description === "string") {
-    data.description = body.description.trim();
-  }
-  if (typeof body.image === "string") data.image = body.image.trim();
-  if (typeof body.stock === "number" && Number.isFinite(body.stock)) {
-    data.stock = Math.floor(body.stock);
-  }
-
-  return data;
-}
 
 // GET all products (with optional search/category/sort/pagination query params)
 export async function GET(request) {
@@ -31,29 +14,14 @@ export async function GET(request) {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
-    const search = (searchParams.get("search") || "").trim();
-    const category = (searchParams.get("category") || "").trim();
+    const search = searchParams.get("search") || "";
+    const category = searchParams.get("category") || "";
     const sort = searchParams.get("sort") || "";
 
-    const filter = {};
-    if (search) {
-      filter.name = {
-        $regex: escapeRegex(search),
-        $options: "i",
-      };
-    }
-    if (category) {
-      filter.category = {
-        $regex: `^${escapeRegex(category)}$`,
-        $options: "i",
-      };
-    }
+    const filter = buildProductFilter({ search, category });
+    const sortOption = buildProductSort(sort);
 
-    let sortOption = { createdAt: -1, _id: -1 };
-    if (sort === "asc") sortOption = { price: 1, _id: 1 };
-    if (sort === "desc") sortOption = { price: -1, _id: -1 };
-
-    let query = Product.find(filter).sort(sortOption);
+    let query = Product.find(filter).select("-__v").sort(sortOption);
 
     const limitParam = Number.parseInt(searchParams.get("limit") || "", 10);
     if (Number.isFinite(limitParam) && limitParam > 0) {
@@ -122,6 +90,7 @@ export async function POST(request) {
   try {
     await connectDB();
     const product = await Product.create(payload);
+    revalidateTag("products", "max");
 
     return NextResponse.json(
       {

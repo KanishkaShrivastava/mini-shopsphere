@@ -3,7 +3,10 @@ import { CartProvider } from "@/src/context/cartContext";
 import "./globals.css";
 
 export const metadata = {
-  title: "Mini ShopSphere",
+  title: {
+    default: "Mini ShopSphere",
+    template: "%s | Mini ShopSphere",
+  },
   description: "Full-stack e-commerce store built with Next.js, JavaScript, and MongoDB.",
 };
 

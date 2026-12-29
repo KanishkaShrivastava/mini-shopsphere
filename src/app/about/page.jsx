@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 
 export const metadata = {
-  title: "About Us | Mini ShopSphere",
+  title: "About Us",
   description: "Learn about Mini ShopSphere.",
 };
 

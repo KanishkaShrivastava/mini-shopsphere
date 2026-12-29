@@ -6,8 +6,7 @@ const CATEGORIES = [
   "Electronics",
   "Fashion",
   "Home",
-  "Accessories",
-  "Books",
+  "Accessories"
 ];
 
 export default function ProductFilters() {

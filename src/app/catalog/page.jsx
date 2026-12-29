@@ -1,10 +1,16 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import connectDB from "@/lib/mongodb";
 import Product from "@/src/models/Product";
 import ProductCard from "@/src/components/ProductCard";
 
+export const metadata = {
+  title: "Catalog",
+  description: "Browse the cached product catalog on Mini ShopSphere.",
+};
+
 export default async function Catalog() {
   "use cache";
+  cacheTag("products");
   cacheLife({
     stale: 300,
     revalidate: 300,

@@ -1,26 +1,9 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
+import { pickProductFields } from "@/lib/productQuery";
 import Product from "@/src/models/Product";
-
-function pickUpdateFields(body) {
-  const updates = {};
-
-  if (typeof body.name === "string") updates.name = body.name.trim();
-  if (typeof body.price === "number" && Number.isFinite(body.price)) {
-    updates.price = body.price;
-  }
-  if (typeof body.category === "string") updates.category = body.category.trim();
-  if (typeof body.description === "string") {
-    updates.description = body.description.trim();
-  }
-  if (typeof body.image === "string") updates.image = body.image.trim();
-  if (typeof body.stock === "number" && Number.isFinite(body.stock)) {
-    updates.stock = Math.floor(body.stock);
-  }
-
-  return updates;
-}
 
 export async function GET(_request, { params }) {
   try {
@@ -80,7 +63,7 @@ export async function PATCH(request, { params }) {
     );
   }
 
-  const updates = pickUpdateFields(body);
+  const updates = pickProductFields(body);
   if (Object.keys(updates).length === 0) {
     return NextResponse.json(
       { success: false, message: "No valid fields provided for update" },
@@ -101,6 +84,8 @@ export async function PATCH(request, { params }) {
         { status: 404 }
       );
     }
+
+    revalidateTag("products", "max");
 
     return NextResponse.json({
       success: true,
@@ -142,6 +127,8 @@ export async function DELETE(_request, { params }) {
         { status: 404 }
       );
     }
+
+    revalidateTag("products", "max");
 
     return NextResponse.json({
       success: true,

@@ -1,96 +1,86 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-export default function Login() {
+export default function LoginPage() {
+  const router = useRouter();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [status, setStatus] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+  async function handleLogin(e) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
 
-    if (!email.trim() || !password.trim()) {
-      setStatus({ type: "error", text: "Please enter both email and password." });
-      return;
+    try {
+      const res = await fetch("/api/auth/customer-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message);
+
+      router.replace("/");
+      router.refresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-
-    setStatus({
-      type: "success",
-      text: `Signed in as ${email.trim()}.`,
-    });
-  };
+  }
 
   return (
-    <main className="mx-auto max-w-md px-6 py-12">
-      <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900">Sign In</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Access your Mini ShopSphere account.
-        </p>
+    <main className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+      <form
+        onSubmit={handleLogin}
+        className="w-full max-w-md bg-white rounded-xl shadow p-8 space-y-4"
+      >
+        <h1 className="text-3xl font-bold">Login Page</h1>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+        {error && <p className="text-red-600">{error}</p>}
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+        <input
+          type="email"
+          placeholder="Email"
+          aria-label="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full border rounded-lg p-3"
+          required
+        />
 
-          {status ? (
-            <p
-              className={`rounded-lg px-3 py-2 text-sm ${
-                status.type === "error"
-                  ? "bg-red-50 text-red-700"
-                  : "bg-green-50 text-green-700"
-              }`}
-            >
-              {status.text}
-            </p>
-          ) : null}
+        <input
+          type="password"
+          placeholder="Password"
+          aria-label="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full border rounded-lg p-3"
+          required
+        />
 
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors cursor-pointer"
-          >
-            Login
-          </button>
-        </form>
+        <button
+          disabled={loading}
+          className="w-full bg-blue-600 text-white p-3 rounded-lg"
+        >
+          {loading ? "Logging in..." : "Login"}
+        </button>
 
-        <p className="mt-6 text-center text-sm text-gray-600">
-          <Link href="/products" className="text-blue-600 hover:underline">
-            Continue browsing products
+        <p className="text-center">
+          New customer?{" "}
+          <Link href="/register" className="text-blue-600">
+            Register
           </Link>
         </p>
-      </div>
+      </form>
     </main>
   );
 }
