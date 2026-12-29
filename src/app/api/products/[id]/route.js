@@ -1,13 +1,28 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import Product from "@/src/models/Product";
 
-type RouteContext = {
-  params: Promise<{ id: string }>;
-};
+function pickUpdateFields(body) {
+  const updates = {};
 
-export async function GET(_request: NextRequest, { params }: RouteContext) {
+  if (typeof body.name === "string") updates.name = body.name.trim();
+  if (typeof body.price === "number" && Number.isFinite(body.price)) {
+    updates.price = body.price;
+  }
+  if (typeof body.category === "string") updates.category = body.category.trim();
+  if (typeof body.description === "string") {
+    updates.description = body.description.trim();
+  }
+  if (typeof body.image === "string") updates.image = body.image.trim();
+  if (typeof body.stock === "number" && Number.isFinite(body.stock)) {
+    updates.stock = Math.floor(body.stock);
+  }
+
+  return updates;
+}
+
+export async function GET(_request, { params }) {
   try {
     const { id } = await params;
 
@@ -38,20 +53,44 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   }
 }
 
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+export async function PATCH(request, { params }) {
+  const { id } = await params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return NextResponse.json(
+      { success: false, message: "Invalid product ID" },
+      { status: 400 }
+    );
+  }
+
+  let body;
   try {
-    const { id } = await params;
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Invalid JSON request body" },
+      { status: 400 }
+    );
+  }
 
-    if (!mongoose.isValidObjectId(id)) {
-      return NextResponse.json(
-        { success: false, message: "Invalid product ID" },
-        { status: 400 }
-      );
-    }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json(
+      { success: false, message: "Request body must be a JSON object" },
+      { status: 400 }
+    );
+  }
 
+  const updates = pickUpdateFields(body);
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json(
+      { success: false, message: "No valid fields provided for update" },
+      { status: 400 }
+    );
+  }
+
+  try {
     await connectDB();
-    const body = await request.json();
-    const product = await Product.findByIdAndUpdate(id, body, {
+    const product = await Product.findByIdAndUpdate(id, updates, {
       new: true,
       runValidators: true,
     }).lean();
@@ -70,17 +109,20 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     });
   } catch (error) {
     console.error("MongoDB PATCH [id] Error:", error);
+    const isValidationError =
+      error instanceof Error && error.name === "ValidationError";
+
     return NextResponse.json(
       {
         success: false,
         message: error instanceof Error ? error.message : "Failed to update product",
       },
-      { status: 400 }
+      { status: isValidationError ? 400 : 500 }
     );
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext) {
+export async function DELETE(_request, { params }) {
   try {
     const { id } = await params;
 

@@ -1,25 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/src/context/cartContext";
 
-type AddToCartButtonProps = {
-  product: {
-    id: string;
-    name: string;
-    price: number;
-    image?: string;
-  };
-};
-
-export default function AddToCartButton({ product }: AddToCartButtonProps) {
+export default function AddToCartButton({ product }) {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   const handleClick = () => {
     addToCart(product);
     setAdded(true);
-    setTimeout(() => setAdded(false), 1200);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
+    timerRef.current = setTimeout(() => {
+      setAdded(false);
+      timerRef.current = null;
+    }, 1200);
   };
 
   return (

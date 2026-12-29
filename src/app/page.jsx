@@ -10,7 +10,7 @@ const CATEGORIES = [
 export default function HomePage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
-      <section className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 p-8 text-white shadow-lg sm:p-12">
+      <section className="rounded-2xl bg-linear-to-r from-blue-600 to-indigo-700 p-8 text-white shadow-lg sm:p-12">
         <h1 className="text-3xl font-bold sm:text-5xl">
           Welcome to Mini ShopSphere
         </h1>

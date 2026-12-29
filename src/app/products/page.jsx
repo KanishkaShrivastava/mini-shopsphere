@@ -1,31 +1,16 @@
 import { Suspense } from "react";
+import {io} from "next/cache";
 import connectDB from "@/lib/mongodb";
 import Product from "@/src/models/Product";
-import type { IProduct } from "@/src/models/Product";
 import ProductCard from "@/src/components/ProductCard";
 import ProductFilters from "@/src/components/ProductFilters";
 import Pagination from "@/src/components/Pagination";
 
-type SearchParams = {
-  search?: string;
-  category?: string;
-  sort?: string;
-  page?: string;
-};
-
-type PageProps = {
-  searchParams: Promise<SearchParams>;
-};
-
-function escapeRegex(value: string): string {
+function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-async function ProductsResults({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
+async function ProductsResults({ searchParams }) {
   const params = await searchParams;
 
   const search = (params.search || "").trim();
@@ -38,7 +23,7 @@ async function ProductsResults({
   const limit = 6;
   const skip = (page - 1) * limit;
 
-  const filter: Record<string, unknown> = {};
+  const filter = {};
 
   if (search) {
     filter.name = {
@@ -54,7 +39,7 @@ async function ProductsResults({
     };
   }
 
-  let sortOption: Record<string, 1 | -1> = {
+  let sortOption = {
     createdAt: -1,
     _id: -1,
   };
@@ -65,15 +50,19 @@ async function ProductsResults({
     sortOption = { price: -1, _id: -1 };
   }
 
-  let products: IProduct[] = [];
+  let products = [];
   let total = 0;
   let dbError = false;
 
+  await io();
+
   try {
+    
     await connectDB();
 
     const [fetchedProducts, totalCount] = await Promise.all([
       Product.find(filter)
+        .select("name price image category")
         .sort(sortOption)
         .skip(skip)
         .limit(limit)
@@ -81,7 +70,7 @@ async function ProductsResults({
       Product.countDocuments(filter),
     ]);
 
-    products = fetchedProducts as IProduct[];
+    products = fetchedProducts;
     total = totalCount;
   } catch (error) {
     console.error("Failed to load products:", error);
@@ -137,7 +126,7 @@ async function ProductsResults({
   );
 }
 
-export default function ProductsPage({ searchParams }: PageProps) {
+export default function ProductsPage({ searchParams }) {
   return (
     <main className="mx-auto max-w-7xl p-6">
       <h1 className="mb-6 text-3xl font-bold text-gray-900">Products</h1>

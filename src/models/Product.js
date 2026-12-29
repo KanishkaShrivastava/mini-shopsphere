@@ -39,6 +39,10 @@ const ProductSchema = new mongoose.Schema(
   }
 );
 
+ProductSchema.index({ createdAt: -1, _id: -1 });
+ProductSchema.index({ category: 1, price: 1 });
+ProductSchema.index({ price: 1, _id: 1 });
+
 const Product =
   mongoose.models.Product || mongoose.model("Product", ProductSchema);
 

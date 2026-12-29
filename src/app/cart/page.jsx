@@ -48,10 +48,14 @@ export default function CartPage() {
           key={item.id}
           className="mb-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
         >
-          <h2 className="text-xl font-semibold">{item.name}</h2>
+          <h2 className="text-xl font-semibold">
+            <Link href={`/products/${item.id}`} className="hover:text-blue-600">
+              {item.name}
+            </Link>
+          </h2>
 
           <p className="mt-1 text-gray-700">
-            Price: ₹{item.price.toLocaleString("en-IN")}
+            Price: ₹{(item.price ?? 0).toLocaleString("en-IN")}
           </p>
 
           <div className="my-3 flex items-center gap-4">
@@ -59,7 +63,7 @@ export default function CartPage() {
               type="button"
               onClick={() => decreaseQuantity(item.id)}
               aria-label={`Decrease quantity of ${item.name}`}
-              className="rounded bg-gray-200 px-3 py-1 font-semibold hover:bg-gray-300 cursor-pointer"
+              className="rounded bg-gray-200 px-3 py-1 font-semibold hover:bg-gray-400 cursor-pointer"
             >
               -
             </button>
@@ -70,14 +74,14 @@ export default function CartPage() {
               type="button"
               onClick={() => increaseQuantity(item.id)}
               aria-label={`Increase quantity of ${item.name}`}
-              className="rounded bg-gray-200 px-3 py-1 font-semibold hover:bg-gray-300 cursor-pointer"
+              className="rounded bg-gray-200 px-3 py-1 font-semibold hover:bg-gray-400 cursor-pointer"
             >
               +
             </button>
           </div>
 
           <p className="font-medium text-gray-800">
-            Subtotal: ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+            Subtotal: ₹{((item.price ?? 0) * item.quantity).toLocaleString("en-IN")}
           </p>
 
           <button

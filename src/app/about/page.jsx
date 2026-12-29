@@ -1,4 +1,3 @@
-
 import { cacheLife } from "next/cache";
 
 export const metadata = {
@@ -8,8 +7,8 @@ export const metadata = {
 
 export default async function About() {
   // SSG Function
-  'use cache'
-  cacheLife('max')
+  "use cache";
+  cacheLife("max");
 
   return (
     <section className="max-w-4xl mx-auto p-8">
@@ -19,7 +18,7 @@ export default async function About() {
 
       <p className="text-lg text-gray-600">
         Mini ShopSphere is an e-commerce application
-        built using Next.js, TypeScript and MongoDB.
+        built using Next.js, JavaScript and MongoDB.
       </p>
     </section>
   );

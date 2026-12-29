@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
 
 const CATEGORIES = [
   "Electronics",
@@ -19,9 +18,7 @@ export default function ProductFilters() {
   const currentCategory = searchParams.get("category") ?? "";
   const currentSort = searchParams.get("sort") ?? "";
 
-  const [searchText, setSearchText] = useState(currentSearch);
-
-  const updateParams = (updates: Record<string, string>) => {
+  const updateParams = (updates) => {
     const params = new URLSearchParams(searchParams.toString());
 
     Object.entries(updates).forEach(([key, value]) => {
@@ -37,13 +34,14 @@ export default function ProductFilters() {
     router.push(query ? `/products?${query}` : "/products");
   };
 
-  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSearchSubmit = (event) => {
     event.preventDefault();
-    updateParams({ search: searchText.trim() });
+    const formData = new FormData(event.currentTarget);
+    const search = String(formData.get("search") ?? "").trim();
+    updateParams({ search });
   };
 
   const handleReset = () => {
-    setSearchText("");
     router.push("/products");
   };
 
@@ -56,9 +54,10 @@ export default function ProductFilters() {
         className="flex flex-col gap-3 sm:flex-row sm:items-center"
       >
         <input
+          key={currentSearch}
+          name="search"
           type="text"
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
+          defaultValue={currentSearch}
           placeholder="Search products..."
           aria-label="Search products"
           className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none"

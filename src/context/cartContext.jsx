@@ -6,44 +6,16 @@ import {
   useContext,
   useMemo,
   useSyncExternalStore,
-  type ReactNode,
 } from "react";
-
-export type CartItem = {
-  id: string;
-  name: string;
-  price: number;
-  image?: string;
-  quantity: number;
-};
-
-type AddToCartInput = {
-  id: string;
-  name: string;
-  price: number;
-  image?: string;
-};
-
-type CartContextValue = {
-  cart: CartItem[];
-  loaded: boolean;
-  totalItems: number;
-  totalPrice: number;
-  addToCart: (product: AddToCartInput, quantity?: number) => void;
-  removeFromCart: (id: string) => void;
-  increaseQuantity: (id: string) => void;
-  decreaseQuantity: (id: string) => void;
-  clearCart: () => void;
-};
 
 const STORAGE_KEY = "mini_shopsphere_cart";
 const CART_EVENT = "mini_shopsphere_cart_change";
-const SERVER_CART: CartItem[] = [];
+const SERVER_CART = [];
 
-let cachedRaw: string | null = null;
-let cachedCart: CartItem[] = SERVER_CART;
+let cachedRaw = null;
+let cachedCart = SERVER_CART;
 
-function readCartFromStorage(): CartItem[] {
+function readCartFromStorage() {
   if (typeof window === "undefined") {
     return SERVER_CART;
   }
@@ -67,12 +39,15 @@ function readCartFromStorage(): CartItem[] {
     }
 
     cachedCart = parsed.filter(
-      (item): item is CartItem =>
+      (item) =>
         Boolean(item) &&
         typeof item.id === "string" &&
         typeof item.name === "string" &&
         typeof item.price === "number" &&
+        Number.isFinite(item.price) &&
+        item.price >= 0 &&
         typeof item.quantity === "number" &&
+        Number.isFinite(item.quantity) &&
         item.quantity > 0
     );
     return cachedCart;
@@ -81,26 +56,26 @@ function readCartFromStorage(): CartItem[] {
   }
 }
 
-function writeCartToStorage(items: CartItem[]): void {
+function writeCartToStorage(items) {
   if (typeof window === "undefined") return;
 
   try {
     const serialized = JSON.stringify(items);
+    window.localStorage.setItem(STORAGE_KEY, serialized);
     cachedRaw = serialized;
     cachedCart = items;
-    window.localStorage.setItem(STORAGE_KEY, serialized);
     window.dispatchEvent(new Event(CART_EVENT));
   } catch {
     // Ignore storage quota or private-mode errors.
   }
 }
 
-function subscribeToCart(callback: () => void): () => void {
+function subscribeToCart(callback) {
   if (typeof window === "undefined") {
     return () => {};
   }
 
-  const handleStorage = (event: StorageEvent) => {
+  const handleStorage = (event) => {
     if (event.key === null || event.key === STORAGE_KEY) {
       callback();
     }
@@ -115,13 +90,13 @@ function subscribeToCart(callback: () => void): () => void {
   };
 }
 
-function subscribeNoop(): () => void {
+function subscribeNoop() {
   return () => {};
 }
 
-const CartContext = createContext<CartContextValue | undefined>(undefined);
+const CartContext = createContext(undefined);
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({ children }) {
   const cart = useSyncExternalStore(
     subscribeToCart,
     readCartFromStorage,
@@ -134,8 +109,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => false
   );
 
-  const addToCart = useCallback((product: AddToCartInput, quantity = 1) => {
-    const amount = Math.max(1, Math.floor(quantity));
+  const addToCart = useCallback((product, quantity = 1) => {
+    if (!product || typeof product.id !== "string" || !product.id) {
+      return;
+    }
+
+    const parsedQty = Number(quantity);
+    const amount = Number.isFinite(parsedQty)
+      ? Math.max(1, Math.floor(parsedQty))
+      : 1;
+    const price =
+      typeof product.price === "number" && Number.isFinite(product.price) && product.price >= 0
+        ? product.price
+        : 0;
+
     const current = readCartFromStorage();
     const existing = current.find((item) => item.id === product.id);
 
@@ -145,17 +132,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
             ? { ...item, quantity: item.quantity + amount }
             : item
         )
-      : [...current, { ...product, quantity: amount }];
+      : [
+          ...current,
+          {
+            id: product.id,
+            name: String(product.name || ""),
+            price,
+            image: typeof product.image === "string" ? product.image : "",
+            quantity: amount,
+          },
+        ];
 
     writeCartToStorage(updated);
   }, []);
 
-  const removeFromCart = useCallback((id: string) => {
+  const removeFromCart = useCallback((id) => {
     const current = readCartFromStorage();
     writeCartToStorage(current.filter((item) => item.id !== id));
   }, []);
 
-  const increaseQuantity = useCallback((id: string) => {
+  const increaseQuantity = useCallback((id) => {
     const current = readCartFromStorage();
     writeCartToStorage(
       current.map((item) =>
@@ -164,7 +160,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const decreaseQuantity = useCallback((id: string) => {
+  const decreaseQuantity = useCallback((id) => {
     const current = readCartFromStorage();
     writeCartToStorage(
       current
@@ -217,7 +213,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
-export function useCart(): CartContextValue {
+export function useCart() {
   const context = useContext(CartContext);
   if (!context) {
     throw new Error("useCart must be used within a CartProvider");

@@ -2,23 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/src/context/cartContext";
 
-export type ProductCardProps = {
-  product: {
-    id: string;
-    name: string;
-    price: number;
-    image?: string;
-    category?: string;
-  };
-};
-
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product }) {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   const handleAdd = () => {
     addToCart({
@@ -28,7 +27,13 @@ export default function ProductCard({ product }: ProductCardProps) {
       image: product.image,
     });
     setAdded(true);
-    setTimeout(() => setAdded(false), 1200);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
+    timerRef.current = setTimeout(() => {
+      setAdded(false);
+      timerRef.current = null;
+    }, 1200);
   };
 
   const showImage = Boolean(product.image) && !imgFailed;
@@ -41,7 +46,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       >
         {showImage ? (
           <Image
-            src={product.image as string}
+            src={product.image}
             alt={product.name}
             fill
             className="object-cover"
@@ -69,7 +74,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         </Link>
 
         <p className="mt-1 text-xl font-bold text-gray-900">
-          ₹{product.price.toLocaleString("en-IN")}
+          ₹{(product.price ?? 0).toLocaleString("en-IN")}
         </p>
 
         <div className="mt-auto flex items-center gap-2 pt-4">

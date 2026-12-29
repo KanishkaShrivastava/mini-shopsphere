@@ -4,14 +4,9 @@ import { Suspense } from "react";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import Product from "@/src/models/Product";
-import type { IProduct } from "@/src/models/Product";
 import AddToCartButton from "@/src/components/AddToCartButton";
 
-type Props = {
-  params: Promise<{ id: string }>;
-};
-
-async function ProductDetails({ params }: Props) {
+async function ProductDetails({ params }) {
   const { id } = await params;
 
   if (!mongoose.isValidObjectId(id)) {
@@ -29,12 +24,12 @@ async function ProductDetails({ params }: Props) {
     );
   }
 
-  let product: IProduct | null = null;
+  let product = null;
   let dbError = false;
 
   try {
     await connectDB();
-    product = (await Product.findById(id).lean()) as IProduct | null;
+    product = await Product.findById(id).lean();
   } catch (error) {
     console.error("Failed to load product detail:", error);
     dbError = true;
@@ -106,7 +101,7 @@ async function ProductDetails({ params }: Props) {
             {product.name}
           </h1>
           <p className="mt-3 text-2xl font-bold text-gray-900">
-            ₹{product.price.toLocaleString("en-IN")}
+            ₹{(product.price ?? 0).toLocaleString("en-IN")}
           </p>
           <p className="mt-4 text-gray-600 leading-relaxed">
             {product.description || "No description provided for this product."}
@@ -120,7 +115,7 @@ async function ProductDetails({ params }: Props) {
               product={{
                 id: productId,
                 name: product.name,
-                price: product.price,
+                price: product.price ?? 0,
                 image: product.image || "",
               }}
             />
@@ -131,7 +126,7 @@ async function ProductDetails({ params }: Props) {
   );
 }
 
-export default function Page({ params }: Props) {
+export default function Page({ params }) {
   return (
     <Suspense fallback={<p className="p-8 text-gray-500">Loading product...</p>}>
       <ProductDetails params={params} />

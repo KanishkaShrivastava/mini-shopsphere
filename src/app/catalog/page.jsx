@@ -1,7 +1,6 @@
 import { cacheLife } from "next/cache";
 import connectDB from "@/lib/mongodb";
 import Product from "@/src/models/Product";
-import type { IProduct } from "@/src/models/Product";
 import ProductCard from "@/src/components/ProductCard";
 
 export default async function Catalog() {
@@ -12,12 +11,15 @@ export default async function Catalog() {
     expire: 600,
   });
 
-  let products: IProduct[] = [];
+  let products = [];
   let dbError = false;
 
   try {
     await connectDB();
-    products = (await Product.find().lean()) as IProduct[];
+    products = await Product.find()
+      .select("name price image category")
+      .sort({ createdAt: -1, _id: -1 })
+      .lean();
   } catch (error) {
     console.error("Failed to load catalog:", error);
     dbError = true;
