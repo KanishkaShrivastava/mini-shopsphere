@@ -2,74 +2,90 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
-  useMemo,
   useState,
 } from "react";
 
-const AuthContext = createContext(null);
+import { useRouter } from "next/navigation";
+import { useCart } from "@/src/context/cartContext";
+
+const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
+  const router = useRouter();
+
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchUser = useCallback(async () => {
-    try {
-      const res = await fetch("/api/auth/me");
-      const data = await res.json();
+  const { clearCart } = useCart();
 
-      setUser(res.ok ? data.user : null);
+  // Fetch logged-in user
+  const fetchUser = async () => {
+    try {
+      const response = await fetch("/api/auth/me", {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setUser(data.user);
+      } else {
+        setUser(null);
+      }
     } catch (error) {
-      console.error(error);
+      console.error("Fetch user error:", error);
       setUser(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetch("/api/auth/me", { signal: controller.signal })
-      .then(async (res) => {
-        const data = await res.json();
-        setUser(res.ok ? data.user : null);
-      })
-      .catch((error) => {
-        if (error?.name !== "AbortError") {
-          console.error(error);
-          setUser(null);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+  // Logout user
+  const logout = async () => {
+    try {
+      const res = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
       });
 
-    return () => {
-      controller.abort();
-    };
-  }, []);
+      if (!res.ok) {
+        throw new Error("Logout failed");
+      }
 
-  const logout = useCallback(async () => {
-    const res = await fetch("/api/auth/customer-logout", {
-      method: "POST",
-    });
-
-    if (res.ok) {
+      // Reset authentication
       setUser(null);
+
+      // Clear cart and update navbar count
+      clearCart();
+
+      // Redirect to login
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      console.error("Logout error:", error);
     }
+  };
+
+  useEffect(() => {
+    fetchUser();
   }, []);
 
-  const value = useMemo(
-    () => ({ user, setUser, loading, logout, fetchUser }),
-    [user, loading, logout, fetchUser]
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        loading,
+        fetchUser,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

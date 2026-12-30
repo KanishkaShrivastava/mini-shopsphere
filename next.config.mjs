@@ -11,7 +11,13 @@ const nextConfig = {
     root: path.resolve(__dirname),
   },
   images: {
-    unoptimized: true,
+    unoptimized: false,
+    remotePatterns: [
+    {
+      protocol: "https",
+      hostname: "images.unsplash.com",
+    },
+  ],
   },
 };
 

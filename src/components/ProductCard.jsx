@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/src/context/cartContext";
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product , priority = false}) {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -46,13 +46,14 @@ export default function ProductCard({ product }) {
       >
         {showImage ? (
           <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover"
-            onError={() => setImgFailed(true)}
-          />
+  src={product.image}
+  alt={product.name}
+  fill
+  className="object-cover"
+  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+  loading={priority ? "eager" : "lazy"}
+  fetchPriority={priority ? "high" : "auto"}
+/>
         ) : (
           <div className="flex h-full w-full items-center justify-center text-sm font-medium text-gray-400">
             No Image

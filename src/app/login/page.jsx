@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/src/context/AuthContext";
 import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { fetchUser } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,20 +20,33 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/customer-login", {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.message);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Login failed");
+      }
 
-      router.replace("/");
+      // Update authentication context
+      await fetchUser();
+
+      // Redirect based on role
+      if (data.user.role === "admin") {
+        router.replace("/admin");
+      } else {
+        router.replace("/");
+      }
+
       router.refresh();
-    } catch (err) {
-      setError(err.message);
+    } catch (error) {
+      setError(error.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -43,9 +58,13 @@ export default function LoginPage() {
         onSubmit={handleLogin}
         className="w-full max-w-md bg-white rounded-xl shadow p-8 space-y-4"
       >
-        <h1 className="text-3xl font-bold">Login Page</h1>
+        <h1 className="text-3xl font-bold">
+          Login Page
+        </h1>
 
-        {error && <p className="text-red-600">{error}</p>}
+        {error && (
+          <p className="text-red-600">{error}</p>
+        )}
 
         <input
           type="email"
@@ -68,8 +87,9 @@ export default function LoginPage() {
         />
 
         <button
+          type="submit"
           disabled={loading}
-          className="w-full bg-blue-600 text-white p-3 rounded-lg"
+          className="w-full bg-blue-600 text-white p-3 rounded-lg disabled:opacity-50"
         >
           {loading ? "Logging in..." : "Login"}
         </button>

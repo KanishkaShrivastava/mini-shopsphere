@@ -15,7 +15,10 @@ export async function POST(request) {
       !password
     ) {
       return NextResponse.json(
-        { success: false, message: "Email and password are required" },
+        {
+          success: false,
+          message: "Email and password are required",
+        },
         { status: 400 }
       );
     }
@@ -24,10 +27,16 @@ export async function POST(request) {
 
     const user = await User.findOne({
       email: email.trim().toLowerCase(),
-      role: "customer",
     }).select("+password");
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
+      return NextResponse.json(
+        { success: false, message: "Invalid credentials" },
+        { status: 401 }
+      );
+    }
+
+    if (!["admin", "customer"].includes(user.role)) {
       return NextResponse.json(
         { success: false, message: "Invalid credentials" },
         { status: 401 }
@@ -47,7 +56,22 @@ export async function POST(request) {
       },
     });
 
-    response.cookies.set("customer_token", token, {
+    const cookieName =
+      user.role === "admin"
+        ? "admin_token"
+        : "customer_token";
+
+    const otherCookie =
+      user.role === "admin"
+        ? "customer_token"
+        : "admin_token";
+
+    response.cookies.set(otherCookie, "", {
+      path: "/",
+      maxAge: 0,
+    });
+
+    response.cookies.set(cookieName, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
@@ -57,6 +81,8 @@ export async function POST(request) {
 
     return response;
   } catch (error) {
+    console.error("Login error:", error);
+
     return NextResponse.json(
       { success: false, message: "Login failed" },
       { status: 500 }

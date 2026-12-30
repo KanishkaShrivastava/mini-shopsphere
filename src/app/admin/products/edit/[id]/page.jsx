@@ -4,12 +4,15 @@ import ProductForm from "@/src/components/admin/ProductForm";
 import { notFound } from "next/navigation";
 import mongoose from "mongoose";
 
+import { io } from "next/cache";
+
 export default async function EditProductPage({ params }) {
   const { id } = await params;
 
   if (!mongoose.isValidObjectId(id)) {
     notFound();
   }
+  await io();
 
   await connectDB();
 

@@ -80,18 +80,19 @@ async function ProductsResults({ searchParams }) {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((product) => (
-                <ProductCard
-                  key={product._id.toString()}
-                  product={{
-                    id: product._id.toString(),
-                    name: product.name,
-                    price: product.price,
-                    image: product.image || "",
-                    category: product.category,
-                  }}
-                />
-              ))}
+              {products.map((product, index) => (
+  <ProductCard
+    key={product._id.toString()}
+    priority={index === 0}
+    product={{
+      id: product._id.toString(),
+      name: product.name,
+      price: product.price,
+      image: product.image || "",
+      category: product.category,
+    }}
+  />
+))}
             </div>
           )}
 

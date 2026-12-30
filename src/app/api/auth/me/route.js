@@ -1,37 +1,55 @@
 import { NextResponse } from "next/server";
-import { getCustomer } from "@/lib/auth";
+import { getAdmin, getCustomer } from "@/lib/auth";
 
 export async function GET() {
   try {
-    const customer = await getCustomer();
+    // Check if the logged-in user is an admin
+    const admin = await getAdmin();
 
-    if (!customer) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Not authenticated",
-          user: null,
+    if (admin) {
+      return NextResponse.json({
+        success: true,
+        user: {
+          id: admin._id.toString(),
+          name: admin.name,
+          email: admin.email,
+          role: "admin",
         },
-        { status: 401 }
-      );
+      });
     }
 
-    return NextResponse.json({
-      success: true,
-      user: {
-        id: customer._id.toString(),
-        name: customer.name,
-        email: customer.email,
-        role: customer.role,
+    // Check if the logged-in user is a customer
+    const customer = await getCustomer();
+
+    if (customer) {
+      return NextResponse.json({
+        success: true,
+        user: {
+          id: customer._id.toString(),
+          name: customer.name,
+          email: customer.email,
+          role: "customer",
+        },
+      });
+    }
+
+    // No authenticated user
+    return NextResponse.json(
+      {
+        success: false,
+        user: null,
+        message: "Not authenticated",
       },
-    });
+      { status: 401 }
+    );
   } catch (error) {
-    console.error("Session error:", error);
+    console.error("Get current user error:", error);
 
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to retrieve session",
+        user: null,
+        message: "Internal server error",
       },
       { status: 500 }
     );

@@ -84,8 +84,10 @@ async function ProductDetails({ params }) {
               src={product.image}
               alt={product.name}
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover"
+              sizes="(max-width: 640px) 100vw, 50vw"
+              loading="eager"
+              fetchPriority="high"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-gray-400">
@@ -129,7 +131,9 @@ async function ProductDetails({ params }) {
 
 export default function Page({ params }) {
   return (
-    <Suspense fallback={<p className="p-8 text-gray-500">Loading product...</p>}>
+    <Suspense
+      fallback={<p className="p-8 text-gray-500">Loading product...</p>}
+    >
       <ProductDetails params={params} />
     </Suspense>
   );

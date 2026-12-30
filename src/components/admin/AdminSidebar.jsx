@@ -25,7 +25,7 @@ export default function AdminSidebar() {
         return;
       }
 
-      router.replace("/admin-login");
+      router.replace("/login");
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);

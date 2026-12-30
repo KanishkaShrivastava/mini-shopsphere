@@ -19,7 +19,7 @@ export default function AdminLogin() {
     setError("");
 
     try {
-      const response = await fetch("/api/auth/login", {
+      const response = await fetch("/api/admin/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,7 +79,6 @@ export default function AdminLogin() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full border rounded-lg p-3"
-            required
           />
         </div>
 
@@ -95,7 +94,6 @@ export default function AdminLogin() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full border rounded-lg p-3"
-            required
           />
         </div>
 
