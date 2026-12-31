@@ -1,96 +1,124 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
-import {
-  buildProductFilter,
-  buildProductSort,
-  pickProductFields,
-} from "@/lib/productQuery";
+import { withDB } from "@/lib/withDB";
 import Product from "@/src/models/Product";
+import { getAdmin } from "@/lib/auth";
+import {
+  getCache,
+  setCache,
+  deleteCache,
+} from "@/lib/cache";
 
-// GET all products (with optional search/category/sort/pagination query params)
-export async function GET(request) {
+// GET ALL PRODUCTS
+export async function GET(request, context) {
   try {
-    await connectDB();
-
     const { searchParams } = new URL(request.url);
+
+    const page = Math.max(
+      1,
+      parseInt(searchParams.get("page"), 10) || 1
+    );
+
+    const limit = 10;
     const search = searchParams.get("search") || "";
-    const category = searchParams.get("category") || "";
-    const sort = searchParams.get("sort") || "";
+    const cacheKey = `products:page:${page}:search:${search}`;
 
-    const filter = buildProductFilter({ search, category });
-    const sortOption = buildProductSort(sort);
+    // Return cached data without connecting to MongoDB
+    const cachedData = await getCache(cacheKey);
 
-    let query = Product.find(filter).select("-__v").sort(sortOption);
-
-    const limitParam = Number.parseInt(searchParams.get("limit") || "", 10);
-    if (Number.isFinite(limitParam) && limitParam > 0) {
-      const limit = Math.min(limitParam, 100);
-      const parsedPage = Number.parseInt(searchParams.get("page") || "1", 10);
-      const page = Math.max(1, Number.isNaN(parsedPage) ? 1 : parsedPage);
-      query = query.skip((page - 1) * limit).limit(limit);
+    if (cachedData) {
+      console.log("Products fetched from Redis");
+      return NextResponse.json(cachedData);
     }
 
-    const products = await query.lean();
-
-    return NextResponse.json({
-      success: true,
-      count: products.length,
-      products,
-    });
+    // Connect to MongoDB only on a cache miss
+    return await fetchProducts(request, context);
   } catch (error) {
-    console.error("MongoDB GET Error:", error);
+    console.error("Get products error:", error);
+
     return NextResponse.json(
-      {
-        success: false,
-        message: "Failed to fetch products",
-      },
+      { success: false, message: "Failed to fetch products" },
       { status: 500 }
     );
   }
 }
 
-// CREATE product
-export async function POST(request) {
-  let body;
+// withDB() runs this handler after connecting to MongoDB
+const fetchProducts = withDB(async (request) => {
+  const { searchParams } = new URL(request.url);
+
+  const page = Math.max(
+    1,
+    parseInt(searchParams.get("page"), 10) || 1
+  );
+
+  const limit = 10;
+  const search = searchParams.get("search") || "";
+  const cacheKey = `products:page:${page}:search:${search}`;
+
+  const escapedSearch = search.replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&"
+  );
+
+  const filter = search
+    ? {
+        name: {
+          $regex: escapedSearch,
+          $options: "i",
+        },
+      }
+    : {};
+
+  const [products, total] = await Promise.all([
+    Product.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+
+    Product.countDocuments(filter),
+  ]);
+
+  const response = {
+    success: true,
+    products,
+    total,
+    page,
+    pages: Math.ceil(total / limit),
+  };
+
+  await setCache(cacheKey, response, 600);
+  console.log("Products fetched from MongoDB");
+
+  return NextResponse.json(response);
+});
+
+// CREATE PRODUCT
+export const POST = withDB(async (request) => {
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Invalid JSON request body",
-      },
-      { status: 400 }
-    );
-  }
+    const admin = await getAdmin();
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Request body must be a JSON object",
-      },
-      { status: 400 }
-    );
-  }
+    if (!admin) {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 }
+      );
+    }
 
-  const payload = pickProductFields(body);
+    const body = await request.json();
 
-  if (!payload.name || typeof payload.price !== "number") {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Valid product name and numeric price are required",
-      },
-      { status: 400 }
-    );
-  }
+    const product = await Product.create({
+      name: body.name,
+      price: body.price,
+      category: body.category,
+      description: body.description,
+      image: body.image,
+      stock: body.stock,
+    });
 
-  try {
-    await connectDB();
-    const product = await Product.create(payload);
-    revalidateTag("products", "max");
+    // Invalidate product listing and category caches
+    await deleteCache("products:*");
+    await deleteCache("categories:*");
 
     return NextResponse.json(
       {
@@ -101,17 +129,13 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("MongoDB API Error:", error);
-
-    const isValidationError =
-      error instanceof Error && error.name === "ValidationError";
+    console.error("Create product error:", error);
 
     return NextResponse.json(
+      { success: false, message: "Failed to create product" },
       {
-        success: false,
-        message: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: isValidationError ? 400 : 500 }
+        status: error.name === "ValidationError" ? 400 : 500,
+      }
     );
   }
-}
+});

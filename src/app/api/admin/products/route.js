@@ -1,12 +1,22 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
+import { withDB } from "@/lib/withDB";
 import Product from "@/src/models/Product";
 import { getAdmin } from "@/lib/auth";
 
-// GET ALL PRODUCTS
-export async function GET(request) {
+// Retrieve all products for the admin
+export const GET = withDB(async (request) => {
   try {
-    await connectDB();
+    const admin = await getAdmin();
+
+    if (!admin) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Unauthorized",
+        },
+        { status: 401 }
+      );
+    }
 
     const { searchParams } = new URL(request.url);
 
@@ -16,7 +26,6 @@ export async function GET(request) {
     );
 
     const limit = 10;
-
     const search = searchParams.get("search") || "";
 
     const escapedSearch = search.replace(
@@ -50,52 +59,15 @@ export async function GET(request) {
       page,
       pages: Math.ceil(total / limit),
     });
-
   } catch (error) {
+    console.error("Admin products error:", error);
+
     return NextResponse.json(
       {
         success: false,
-        message: error.message,
+        message: "Failed to retrieve products",
       },
       { status: 500 }
     );
   }
-}
-
-// CREATE PRODUCT
-export async function POST(request) {
-  try {
-    await connectDB();
-
-    const body = await request.json();
-
-    const product = await Product.create({
-      name: body.name,
-      price: body.price,
-      category: body.category,
-      description: body.description,
-      image: body.image,
-      stock: body.stock,
-    });
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Product created successfully",
-        product,
-      },
-      { status: 201 }
-    );
-
-  } catch (error) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: error.message,
-      },
-      {
-        status: error.name === "ValidationError" ? 400 : 500,
-      }
-    );
-  }
-}
+});

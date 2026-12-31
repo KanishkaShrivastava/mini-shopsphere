@@ -1,7 +1,21 @@
 @import "tailwindcss";
 
+/* Class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
 body {
-  background-color: #ffffff;
-  color: #000000;
   font-family: Arial, Helvetica, sans-serif;
+  background-color: #ffffff;
+  color: #111827;
+}
+
+/* Dark mode global styles */
+html.dark body {
+  background-color: #020617;
+  color: #f3f4f6;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
 }

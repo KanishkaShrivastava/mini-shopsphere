@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
+import { withDB } from "@/lib/withDB";
 import Order from "@/src/models/Order";
 import Product from "@/src/models/Product";
 import { getCustomer } from "@/lib/auth";
 
-export async function POST(request) {
+// Place an order
+export const POST = withDB(async (request) => {
   try {
-    await connectDB();
-
     const customer = await getCustomer();
 
     if (!customer) {
@@ -57,8 +56,10 @@ export async function POST(request) {
     let totalAmount = 0;
 
     for (const item of items) {
-      if (!Number.isInteger(item.quantity) ||
-          item.quantity < 1) {
+      if (
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1
+      ) {
         return NextResponse.json(
           { success: false, message: "Invalid quantity" },
           { status: 400 }
@@ -109,12 +110,11 @@ export async function POST(request) {
       { status: 500 }
     );
   }
-}
+});
 
-export async function GET() {
+// Get customer orders
+export const GET = withDB(async () => {
   try {
-    await connectDB();
-
     const customer = await getCustomer();
 
     if (!customer) {
@@ -140,4 +140,4 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+});

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
+import { withDB } from "@/lib/withDB";
 import Order from "@/src/models/Order";
 import { getAdmin } from "@/lib/auth";
 
-export async function GET() {
+// RETRIEVE ALL ORDERS FOR ADMIN
+export const GET = withDB(async () => {
   try {
     const admin = await getAdmin();
 
@@ -14,8 +15,6 @@ export async function GET() {
       );
     }
 
-    await connectDB();
-
     const orders = await Order.find()
       .populate("user", "name email")
       .sort({ createdAt: -1 });
@@ -24,6 +23,7 @@ export async function GET() {
       success: true,
       orders,
     });
+
   } catch (error) {
     console.error("Admin orders error:", error);
 
@@ -32,4 +32,4 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+});

@@ -74,50 +74,70 @@ export default function AdminOrdersPage() {
   };
 
   if (loading) {
-    return <p className="p-6">Loading orders...</p>;
+    return (
+      <p className="p-6 text-gray-700 dark:text-gray-300">
+        Loading orders...
+      </p>
+    );
   }
 
   return (
-    <section className="p-6">
+    <section className="p-6 text-gray-900 dark:text-gray-100">
       <h1 className="mb-6 text-3xl font-bold">
         Manage Orders
       </h1>
 
-      {error && <p className="mb-4 text-red-600">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mb-4 text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
 
       {orders.length === 0 && !error && (
-        <p>No orders found.</p>
+        <p className="text-gray-600 dark:text-gray-400">
+          No orders found.
+        </p>
       )}
 
       {orders.map((order) => (
         <div
           key={order._id}
-          className="mb-5 rounded-xl border bg-white p-5 shadow-sm"
+          className="mb-5 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-colors dark:border-gray-700 dark:bg-gray-900"
         >
           <h2 className="mb-3 text-lg font-semibold">
             Order #{order._id}
           </h2>
 
-          <p>
-            Customer: {order.user?.name || "Customer"}
-          </p>
+          <div className="space-y-1 text-gray-700 dark:text-gray-300">
+            <p>
+              Customer: {order.user?.name || "Customer"}
+            </p>
 
-          <p>Email: {order.user?.email}</p>
+            <p>Email: {order.user?.email || "N/A"}</p>
 
-          <p>Phone: {order.shippingAddress.phone}</p>
+            <p>Phone: {order.shippingAddress?.phone || "N/A"}</p>
 
-          <p>
-            Address: {order.shippingAddress.addressLine},{" "}
-            {order.shippingAddress.city},{" "}
-            {order.shippingAddress.state} -{" "}
-            {order.shippingAddress.postalCode}
-          </p>
+            <p>
+              Address: {order.shippingAddress?.addressLine},{" "}
+              {order.shippingAddress?.city},{" "}
+              {order.shippingAddress?.state} -{" "}
+              {order.shippingAddress?.postalCode}
+            </p>
+          </div>
 
-          <div className="my-4">
-            <h3 className="font-semibold">Ordered Products</h3>
+          <div className="my-4 rounded-lg bg-gray-100 p-4 dark:bg-gray-800">
+            <h3 className="font-semibold">
+              Ordered Products
+            </h3>
 
-            {order.items.map((item) => (
-              <p key={item._id} className="py-1">
+            {order.items.map((item, index) => (
+              <p
+                key={item._id || index}
+                className="py-1 text-gray-700 dark:text-gray-300"
+              >
                 {item.name} × {item.quantity} — ₹
                 {(item.price * item.quantity).toLocaleString("en-IN")}
               </p>
@@ -142,7 +162,7 @@ export default function AdminOrdersPage() {
             onChange={(e) =>
               updateStatus(order._id, e.target.value)
             }
-            className="rounded-lg border px-4 py-2"
+            className="cursor-pointer rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
           >
             {statuses.map((status) => (
               <option key={status} value={status}>
@@ -150,6 +170,12 @@ export default function AdminOrdersPage() {
               </option>
             ))}
           </select>
+
+          {updatingId === order._id && (
+            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+              Updating status...
+            </p>
+          )}
         </div>
       ))}
     </section>

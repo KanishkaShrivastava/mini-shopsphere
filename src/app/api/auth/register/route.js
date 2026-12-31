@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import connectDB from "@/lib/mongodb";
+import { withDB } from "@/lib/withDB";
 import User from "@/src/models/User";
 
-export async function POST(request) {
+export const POST = withDB(async (request) => {
   try {
     const { name, email, password } = await request.json();
 
@@ -23,8 +23,6 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-
-    await connectDB();
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -65,4 +63,4 @@ export async function POST(request) {
       { status: 500 }
     );
   }
-}
+});

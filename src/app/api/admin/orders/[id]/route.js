@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/mongodb";
+import { withDB } from "@/lib/withDB";
 import Order from "@/src/models/Order";
 import { getAdmin } from "@/lib/auth";
 
-export async function PATCH(request, { params }) {
+// UPDATE ORDER STATUS
+export const PATCH = withDB(async (request, { params }) => {
   try {
     const admin = await getAdmin();
 
@@ -13,8 +14,6 @@ export async function PATCH(request, { params }) {
         { status: 401 }
       );
     }
-
-    await connectDB();
 
     const { id } = await params;
     const { status } = await request.json();
@@ -52,6 +51,7 @@ export async function PATCH(request, { params }) {
       message: "Order status updated",
       order,
     });
+
   } catch (error) {
     console.error("Update order error:", error);
 
@@ -60,4 +60,4 @@ export async function PATCH(request, { params }) {
       { status: 500 }
     );
   }
-}
+});

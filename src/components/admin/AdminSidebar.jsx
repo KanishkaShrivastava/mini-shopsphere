@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 const links = [
   { name: "Dashboard", href: "/admin" },
   { name: "Products", href: "/admin/products" },
-  { name: "Categories", href: "/admin/categories" },
   { name: "Orders", href: "/admin/orders" },
 ];
 
@@ -34,7 +33,9 @@ export default function AdminSidebar() {
   }
 
   return (
-    <aside className="w-64 bg-gray-900 text-white p-5">
+    <aside className="w-64 min-h-screen bg-gray-900 dark:bg-gray-950
+                      text-white p-5 border-r border-gray-800">
+
       <h2 className="text-2xl font-bold mb-2">
         Mini ShopSphere
       </h2>
@@ -54,10 +55,10 @@ export default function AdminSidebar() {
             <Link
               key={link.href}
               href={link.href}
-              className={`block px-4 py-3 rounded-lg transition ${
+              className={`block px-4 py-3 rounded-lg transition-colors ${
                 active
-                  ? "bg-blue-600"
-                  : "hover:bg-gray-800"
+                  ? "bg-blue-600 text-white"
+                  : "text-gray-300 hover:bg-gray-800 hover:text-white"
               }`}
             >
               {link.name}
@@ -69,14 +70,16 @@ export default function AdminSidebar() {
       <button
         type="button"
         onClick={handleLogout}
-        className="w-full mt-6 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700"
+        className="w-full mt-6 bg-red-600 text-white px-4 py-3
+                   rounded-lg hover:bg-red-700 transition-colors"
       >
         Logout
       </button>
 
       <Link
         href="/"
-        className="block mt-10 text-gray-400 hover:text-white"
+        className="block mt-10 text-gray-400 hover:text-white
+                   transition-colors"
       >
         ← Back to Store
       </Link>

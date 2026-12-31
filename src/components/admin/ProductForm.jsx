@@ -7,7 +7,7 @@ const categories = [
   "Electronics",
   "Fashion",
   "Home",
-  "Accessories"
+  "Accessories",
 ];
 
 export default function ProductForm({ product = null }) {
@@ -60,7 +60,7 @@ export default function ProductForm({ product = null }) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message);
+        throw new Error(data.message || "Failed to save product");
       }
 
       router.push("/admin/products");
@@ -75,22 +75,34 @@ export default function ProductForm({ product = null }) {
   };
 
   const inputStyle =
-    "w-full border border-gray-300 rounded-lg p-3 " +
-    "outline-none focus:ring-2 focus:ring-blue-500";
+    "w-full border border-gray-300 dark:border-gray-600 " +
+    "bg-white dark:bg-gray-700 " +
+    "text-gray-900 dark:text-white " +
+    "placeholder:text-gray-400 dark:placeholder:text-gray-400 " +
+    "rounded-lg p-3 outline-none " +
+    "focus:ring-2 focus:ring-blue-500 transition-colors";
+
+  const labelStyle =
+    "block font-medium mb-2 text-gray-700 dark:text-gray-200";
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white rounded-xl border p-6 space-y-5"
+      className="bg-white dark:bg-gray-800
+                 text-gray-900 dark:text-white
+                 rounded-xl border border-gray-200 dark:border-gray-700
+                 p-6 space-y-5 shadow-sm"
     >
       {error && (
-        <div className="bg-red-100 text-red-700 p-3 rounded-lg">
+        <div className="bg-red-100 dark:bg-red-900/30
+                        text-red-700 dark:text-red-400
+                        p-3 rounded-lg">
           {error}
         </div>
       )}
 
       <div>
-        <label className="block font-medium mb-2">
+        <label className={labelStyle}>
           Product Name
         </label>
 
@@ -105,7 +117,7 @@ export default function ProductForm({ product = null }) {
 
       <div className="grid md:grid-cols-2 gap-5">
         <div>
-          <label className="block font-medium mb-2">
+          <label className={labelStyle}>
             Price
           </label>
 
@@ -122,7 +134,7 @@ export default function ProductForm({ product = null }) {
         </div>
 
         <div>
-          <label className="block font-medium mb-2">
+          <label className={labelStyle}>
             Stock
           </label>
 
@@ -140,7 +152,7 @@ export default function ProductForm({ product = null }) {
       </div>
 
       <div>
-        <label className="block font-medium mb-2">
+        <label className={labelStyle}>
           Category
         </label>
 
@@ -162,7 +174,7 @@ export default function ProductForm({ product = null }) {
       </div>
 
       <div>
-        <label className="block font-medium mb-2">
+        <label className={labelStyle}>
           Description
         </label>
 
@@ -177,7 +189,7 @@ export default function ProductForm({ product = null }) {
       </div>
 
       <div>
-        <label className="block font-medium mb-2">
+        <label className={labelStyle}>
           Image URL
         </label>
 
@@ -191,12 +203,13 @@ export default function ProductForm({ product = null }) {
         />
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button
           type="submit"
           disabled={loading}
           className="bg-blue-600 text-white px-6 py-3 rounded-lg
-                     hover:bg-blue-700 disabled:opacity-50"
+                     hover:bg-blue-700 disabled:opacity-50
+                     disabled:cursor-not-allowed transition-colors"
         >
           {loading
             ? "Saving..."
@@ -208,7 +221,10 @@ export default function ProductForm({ product = null }) {
         <button
           type="button"
           onClick={() => router.push("/admin/products")}
-          className="border px-6 py-3 rounded-lg"
+          className="border border-gray-300 dark:border-gray-600
+                     text-gray-700 dark:text-gray-200
+                     hover:bg-gray-100 dark:hover:bg-gray-700
+                     px-6 py-3 rounded-lg transition-colors"
         >
           Cancel
         </button>

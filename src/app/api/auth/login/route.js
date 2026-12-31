@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import connectDB from "@/lib/mongodb";
+import { withDB } from "@/lib/withDB";
 import User from "@/src/models/User";
 import { generateToken } from "@/lib/auth";
 
-export async function POST(request) {
+export const POST = withDB(async (request) => {
   try {
     const { email, password } = await request.json();
 
@@ -22,8 +22,6 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-
-    await connectDB();
 
     const user = await User.findOne({
       email: email.trim().toLowerCase(),
@@ -88,4 +86,4 @@ export async function POST(request) {
       { status: 500 }
     );
   }
-}
+});
